@@ -1,0 +1,6 @@
+{
+  "name": "ULTRATUR — Transporte Universitário",
+  "description": "Transporte universitário seguro, confortável e pontual no ABC Paulista. Consulte rotas, instituições atendidas, faça seu pré-cadastro e acompanhe sua vaga pelo aplicativo do aluno.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

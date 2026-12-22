@@ -1,0 +1,319 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Connection validation document
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // Reusable hardened helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidEmailKey(emailKey) {
+      return emailKey is string && emailKey.size() >= 5 && emailKey.size() <= 120 && emailKey.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isEmailVerified() && (
+        request.auth.token.email == 'gabrielsommerfeld.eleven@gmail.com' ||
+        exists(/databases/$(database)/documents/adminAccess/$(request.auth.token.email))
+      );
+    }
+
+    function isActiveStudent() {
+      return isEmailVerified() &&
+        exists(/databases/$(database)/documents/students/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/students/$(request.auth.uid)).data.status == 'ATIVO';
+    }
+
+    function isValidStudent(data) {
+      return data.keys().hasAll([
+        'uid', 'fullName', 'email', 'phone', 'boardingCity', 'boardingNeighborhood',
+        'institutionId', 'institutionInterest', 'routeInterestId', 'routeInterestLabel',
+        'studyPeriod', 'notes', 'status', 'assignedRouteId', 'assignedRouteTitle',
+        'assignedSchedule', 'boardingPoint', 'adminNotes', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'uid', 'fullName', 'email', 'phone', 'boardingCity', 'boardingNeighborhood',
+        'institutionId', 'institutionInterest', 'routeInterestId', 'routeInterestLabel',
+        'studyPeriod', 'notes', 'status', 'assignedRouteId', 'assignedRouteTitle',
+        'assignedSchedule', 'boardingPoint', 'adminNotes', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.uid) &&
+      data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120 &&
+      data.email is string && data.email.size() >= 5 && data.email.size() <= 120 &&
+      data.phone is string && data.phone.size() >= 8 && data.phone.size() <= 30 &&
+      data.boardingCity is string && data.boardingCity.size() >= 2 && data.boardingCity.size() <= 80 &&
+      data.boardingNeighborhood is string && data.boardingNeighborhood.size() >= 2 && data.boardingNeighborhood.size() <= 120 &&
+      data.institutionId is string && data.institutionId.size() <= 128 &&
+      data.institutionInterest is string && data.institutionInterest.size() >= 2 && data.institutionInterest.size() <= 140 &&
+      data.routeInterestId is string && data.routeInterestId.size() <= 128 &&
+      data.routeInterestLabel is string && data.routeInterestLabel.size() <= 160 &&
+      data.studyPeriod in ['Manhã', 'Tarde', 'Noite', 'Integral'] &&
+      data.notes is string && data.notes.size() <= 500 &&
+      data.status in ['PENDENTE', 'ATIVO', 'REJEITADO'] &&
+      data.assignedRouteId is string && data.assignedRouteId.size() <= 128 &&
+      data.assignedRouteTitle is string && data.assignedRouteTitle.size() <= 140 &&
+      data.assignedSchedule is string && data.assignedSchedule.size() <= 120 &&
+      data.boardingPoint is string && data.boardingPoint.size() <= 200 &&
+      data.adminNotes is string && data.adminNotes.size() <= 400 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidAssetOrHttpsUrl(val) {
+      return val is string && val.size() <= 500 && (
+        val == '' ||
+        val.matches('^/assets/[a-zA-Z0-9_./\\-]+$') ||
+        val.matches('^https://[^\\s]+$')
+      );
+    }
+
+    function isValidInstitution(data) {
+      return data.keys().hasAll([
+        'name', 'shortName', 'city', 'address', 'description', 'active', 'order', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'name', 'shortName', 'subtitle', 'city', 'neighborhood', 'address',
+        'latitude', 'longitude', 'locationStatus', 'description',
+        'imageUrl', 'logoUrl', 'active', 'order', 'createdAt', 'updatedAt'
+      ]) &&
+      data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+      data.shortName is string && data.shortName.size() >= 2 && data.shortName.size() <= 40 &&
+      (!('subtitle' in data) || (data.subtitle is string && data.subtitle.size() <= 160)) &&
+      data.city is string && data.city.size() >= 2 && data.city.size() <= 80 &&
+      (!('neighborhood' in data) || (data.neighborhood is string && data.neighborhood.size() <= 100)) &&
+      data.address is string && data.address.size() <= 200 &&
+      (!('latitude' in data) || data.latitude == null || (data.latitude is number && data.latitude >= -90 && data.latitude <= 90)) &&
+      (!('longitude' in data) || data.longitude == null || (data.longitude is number && data.longitude >= -180 && data.longitude <= 180)) &&
+      (!('locationStatus' in data) || data.locationStatus in ['CONFIRMADA', 'PENDENTE']) &&
+      data.description is string && data.description.size() <= 400 &&
+      (!('imageUrl' in data) || isValidAssetOrHttpsUrl(data.imageUrl)) &&
+      (!('logoUrl' in data) || isValidAssetOrHttpsUrl(data.logoUrl)) &&
+      data.active is bool &&
+      data.order is int && data.order >= 0 && data.order <= 1000 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidRoute(data) {
+      return data.keys().hasAll([
+        'title', 'originCity', 'neighborhoods', 'institutionId', 'institutionName',
+        'period', 'departureTime', 'returnTime', 'availableSeats', 'seatStatus',
+        'active', 'notes', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'title', 'routeKey', 'driverName', 'originCity', 'destinationRegion',
+        'neighborhoods', 'institutionId', 'institutionName',
+        'period', 'departureTime', 'returnTime', 'availableSeats', 'seatStatus',
+        'active', 'notes', 'stops', 'createdAt', 'updatedAt'
+      ]) &&
+      data.title is string && data.title.size() >= 3 && data.title.size() <= 140 &&
+      (!('routeKey' in data) || (data.routeKey is string && data.routeKey.size() <= 64)) &&
+      (!('driverName' in data) || (data.driverName is string && data.driverName.size() <= 80)) &&
+      data.originCity is string && data.originCity.size() >= 2 && data.originCity.size() <= 80 &&
+      (!('destinationRegion' in data) || (data.destinationRegion is string && data.destinationRegion.size() <= 120)) &&
+      data.neighborhoods is string && data.neighborhoods.size() <= 250 &&
+      data.institutionId is string && data.institutionId.size() >= 1 && data.institutionId.size() <= 128 &&
+      data.institutionName is string && data.institutionName.size() >= 2 && data.institutionName.size() <= 120 &&
+      data.period in ['Manhã', 'Tarde', 'Noite', 'Integral'] &&
+      data.departureTime is string && data.departureTime.size() <= 40 &&
+      data.returnTime is string && data.returnTime.size() <= 40 &&
+      data.availableSeats is int && data.availableSeats >= 0 && data.availableSeats <= 100 &&
+      data.seatStatus in ['Disponível', 'Últimas vagas', 'Lista de espera', 'Sob consulta'] &&
+      data.active is bool &&
+      data.notes is string && data.notes.size() <= 400 &&
+      (!('stops' in data) || (data.stops is list && data.stops.size() <= 20)) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidNotice(data) {
+      return data.keys().hasAll([
+        'title', 'body', 'category', 'routeId', 'published', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'title', 'body', 'category', 'routeId', 'published', 'createdAt', 'updatedAt'
+      ]) &&
+      data.title is string && data.title.size() >= 3 && data.title.size() <= 120 &&
+      data.body is string && data.body.size() >= 3 && data.body.size() <= 1000 &&
+      data.category in ['Aviso', 'Embarque', 'Horário', 'Urgente'] &&
+      data.routeId is string && data.routeId.size() >= 1 && data.routeId.size() <= 128 &&
+      data.published is bool &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidContactSettings(data) {
+      return data.keys().hasAll([
+        'contactName', 'whatsappNumber', 'whatsappDisplay', 'serviceRegion',
+        'serviceHours', 'instagramUrl', 'email', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'contactName', 'whatsappNumber', 'whatsappDisplay', 'serviceRegion',
+        'serviceHours', 'instagramUrl', 'email', 'updatedAt'
+      ]) &&
+      data.contactName is string && data.contactName.size() >= 2 && data.contactName.size() <= 80 &&
+      data.whatsappNumber is string && data.whatsappNumber.size() >= 10 && data.whatsappNumber.size() <= 20 && data.whatsappNumber.matches('^[0-9]+$') &&
+      data.whatsappDisplay is string && data.whatsappDisplay.size() >= 8 && data.whatsappDisplay.size() <= 30 &&
+      data.serviceRegion is string && data.serviceRegion.size() >= 2 && data.serviceRegion.size() <= 120 &&
+      data.serviceHours is string && data.serviceHours.size() <= 120 &&
+      data.instagramUrl is string && data.instagramUrl.size() <= 200 &&
+      data.email is string && data.email.size() <= 120 &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidAdminAccess(data) {
+      return data.keys().hasAll(['email', 'name', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'name', 'createdAt']) &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 120 &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 80 &&
+        data.createdAt is timestamp;
+    }
+
+    // Students collection (PII strict isolation)
+    match /students/{studentId} {
+      allow get: if isValidId(studentId) && (isOwner(studentId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(studentId) &&
+        isEmailVerified() &&
+        isOwner(studentId) &&
+        isValidStudent(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        incoming().email == request.auth.token.email &&
+        incoming().status == 'PENDENTE' &&
+        incoming().assignedRouteId == '' &&
+        incoming().assignedRouteTitle == '' &&
+        incoming().assignedSchedule == '' &&
+        incoming().boardingPoint == '' &&
+        incoming().adminNotes == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(studentId) &&
+        isEmailVerified() &&
+        isValidStudent(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().email == existing().email &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            isOwner(studentId) &&
+            existing().status != 'REJEITADO' &&
+            incoming().status == existing().status &&
+            incoming().assignedRouteId == existing().assignedRouteId &&
+            incoming().assignedRouteTitle == existing().assignedRouteTitle &&
+            incoming().assignedSchedule == existing().assignedSchedule &&
+            incoming().boardingPoint == existing().boardingPoint &&
+            incoming().adminNotes == existing().adminNotes &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'fullName', 'phone', 'boardingCity', 'boardingNeighborhood',
+              'institutionId', 'institutionInterest', 'routeInterestId',
+              'routeInterestLabel', 'studyPeriod', 'notes', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidId(studentId) && isAdmin();
+    }
+
+    // Institutions catalog (public reads restricted to active records)
+    match /institutions/{institutionId} {
+      allow get: if isValidId(institutionId) && (isAdmin() || existing().active == true);
+      allow list: if isAdmin() || resource.data.active == true;
+      allow create: if isValidId(institutionId) &&
+        isAdmin() &&
+        isValidInstitution(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(institutionId) &&
+        isAdmin() &&
+        isValidInstitution(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(institutionId) && isAdmin();
+    }
+
+    // Routes catalog (public reads restricted to active records)
+    match /routes/{routeId} {
+      allow get: if isValidId(routeId) && (isAdmin() || existing().active == true);
+      allow list: if isAdmin() || resource.data.active == true;
+      allow create: if isValidId(routeId) &&
+        isAdmin() &&
+        isValidRoute(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(routeId) &&
+        isAdmin() &&
+        isValidRoute(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(routeId) && isAdmin();
+    }
+
+    // Notices (only active approved students or admin)
+    match /notices/{noticeId} {
+      allow get: if isValidId(noticeId) && (isAdmin() || (isActiveStudent() && existing().published == true));
+      allow list: if isAdmin() || (isActiveStudent() && resource.data.published == true);
+      allow create: if isValidId(noticeId) &&
+        isAdmin() &&
+        isValidNotice(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(noticeId) &&
+        isAdmin() &&
+        isValidNotice(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(noticeId) && isAdmin();
+    }
+
+    // Company settings (public read, admin write)
+    match /settings/{settingId} {
+      allow get: if settingId == 'contact';
+      allow list: if false;
+      allow create, update: if settingId == 'contact' &&
+        isAdmin() &&
+        isValidContactSettings(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Admin access list
+    match /adminAccess/{emailKey} {
+      allow get: if isValidEmailKey(emailKey) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidEmailKey(emailKey) &&
+        isAdmin() &&
+        isValidAdminAccess(incoming()) &&
+        incoming().email == emailKey &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidEmailKey(emailKey) && isAdmin();
+    }
+  }
+}

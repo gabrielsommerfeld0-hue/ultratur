@@ -1,0 +1,434 @@
+{
+  "entities": {
+    "StudentProfile": {
+      "title": "StudentProfile",
+      "description": "Cadastro e solicitação de vaga de aluno na ULTRATUR",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 30
+        },
+        "boardingCity": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "boardingNeighborhood": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "institutionId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "institutionInterest": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "routeInterestId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "routeInterestLabel": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "studyPeriod": {
+          "type": "string",
+          "enum": ["Manhã", "Tarde", "Noite", "Integral"]
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "status": {
+          "type": "string",
+          "enum": ["PENDENTE", "ATIVO", "REJEITADO"]
+        },
+        "assignedRouteId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "assignedRouteTitle": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 140
+        },
+        "assignedSchedule": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "boardingPoint": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "adminNotes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 400
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "fullName",
+        "email",
+        "phone",
+        "boardingCity",
+        "boardingNeighborhood",
+        "institutionInterest",
+        "studyPeriod",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Institution": {
+      "title": "Institution",
+      "description": "Instituição de ensino atendida sob gestão administrativa",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "shortName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "subtitle": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "city": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "neighborhood": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100
+        },
+        "address": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "latitude": {
+          "type": ["number", "null"]
+        },
+        "longitude": {
+          "type": ["number", "null"]
+        },
+        "locationStatus": {
+          "type": "string",
+          "enum": ["CONFIRMADA", "PENDENTE"]
+        },
+        "description": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 400
+        },
+        "imageUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "logoUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "order": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["name", "shortName", "city", "active", "order", "createdAt", "updatedAt"]
+    },
+    "TransportRoute": {
+      "title": "TransportRoute",
+      "description": "Rota universitária e horários cadastrados pela ULTRATUR",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 140
+        },
+        "routeKey": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 64
+        },
+        "driverName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "originCity": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "destinationRegion": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "neighborhoods": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 250
+        },
+        "institutionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "institutionName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "period": {
+          "type": "string",
+          "enum": ["Manhã", "Tarde", "Noite", "Integral"]
+        },
+        "departureTime": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 40
+        },
+        "returnTime": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 40
+        },
+        "availableSeats": {
+          "type": "integer"
+        },
+        "seatStatus": {
+          "type": "string",
+          "enum": ["Disponível", "Últimas vagas", "Lista de espera", "Sob consulta"]
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 400
+        },
+        "stops": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "title",
+        "originCity",
+        "institutionId",
+        "institutionName",
+        "period",
+        "availableSeats",
+        "seatStatus",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Notice": {
+      "title": "Notice",
+      "description": "Comunicado operacional para alunos ativos",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "body": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 1000
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Aviso", "Embarque", "Horário", "Urgente"]
+        },
+        "routeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "published": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["title", "body", "category", "routeId", "published", "createdAt", "updatedAt"]
+    },
+    "ContactSettings": {
+      "title": "ContactSettings",
+      "description": "Configurações oficiais de contato e WhatsApp da ULTRATUR",
+      "type": "object",
+      "properties": {
+        "contactName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "whatsappNumber": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 20,
+          "pattern": "^[0-9]+$"
+        },
+        "whatsappDisplay": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 30
+        },
+        "serviceRegion": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "serviceHours": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "instagramUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "email": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["contactName", "whatsappNumber", "whatsappDisplay", "serviceRegion", "updatedAt"]
+    },
+    "AdminAccess": {
+      "title": "AdminAccess",
+      "description": "E-mail autorizado para acesso ao painel administrativo",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 120
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "name", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/students/{studentId}": {
+      "schema": { "$ref": "#/entities/StudentProfile" },
+      "description": "Perfil e solicitação de vaga do aluno (document ID = Auth UID)"
+    },
+    "/institutions/{institutionId}": {
+      "schema": { "$ref": "#/entities/Institution" },
+      "description": "Catálogo de instituições atendidas gerenciado pelo administrador"
+    },
+    "/routes/{routeId}": {
+      "schema": { "$ref": "#/entities/TransportRoute" },
+      "description": "Rotas, horários e vagas disponíveis gerenciadas pelo administrador"
+    },
+    "/notices/{noticeId}": {
+      "schema": { "$ref": "#/entities/Notice" },
+      "description": "Avisos e comunicados operacionais para alunos aprovados"
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/ContactSettings" },
+      "description": "Configurações globais de contato da empresa (documento 'contact')"
+    },
+    "/adminAccess/{emailKey}": {
+      "schema": { "$ref": "#/entities/AdminAccess" },
+      "description": "Lista de administradores autorizados por e-mail Google verificado"
+    }
+  }
+}
